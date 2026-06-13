@@ -47,6 +47,15 @@ final weeklySchedulesProvider = FutureProvider.family<List<Schedule>, DateTime>(
   );
 });
 
+/// 月単位のスケジュールを取得（月グリッドのドット表示用）
+final monthlySchedulesProvider = FutureProvider.family<List<Schedule>, DateTime>((ref, monthStart) async {
+  final monthEnd = DateTime(monthStart.year, monthStart.month + 1, 0);
+  return DatabaseHelper.instance.getSchedulesByDateRange(
+    DateFormat('yyyy-MM-dd').format(monthStart),
+    DateFormat('yyyy-MM-dd').format(monthEnd),
+  );
+});
+
 /// 全てのスケジュールを取得（収入計算用）
 final allSchedulesProvider = FutureProvider<List<Schedule>>((ref) async {
   return DatabaseHelper.instance.getAllSchedules();
@@ -61,17 +70,17 @@ class ScheduleNotifier extends Notifier<void> {
 
   Future<void> addSchedule(Schedule schedule) async {
     await DatabaseHelper.instance.insertSchedule(schedule);
-    _invalidate();
+    invalidateSchedules();
   }
 
   Future<void> updateSchedule(Schedule schedule) async {
     await DatabaseHelper.instance.updateSchedule(schedule);
-    _invalidate();
+    invalidateSchedules();
   }
 
   Future<void> toggleCompleted(int id, bool isCompleted) async {
     await DatabaseHelper.instance.toggleScheduleCompleted(id, isCompleted);
-    _invalidate();
+    invalidateSchedules();
   }
 
   /// 訪問記録の内容（日付・利用者・時間）に一致するスケジュールを探して完了にする
@@ -133,13 +142,14 @@ class ScheduleNotifier extends Notifier<void> {
 
   Future<void> deleteSchedule(int id) async {
     await DatabaseHelper.instance.deleteSchedule(id);
-    _invalidate();
+    invalidateSchedules();
   }
 
-  void _invalidate() {
+  void invalidateSchedules() {
     ref.invalidate(dailySchedulesProvider);
     ref.invalidate(todaySchedulesProvider);
     ref.invalidate(weeklySchedulesProvider);
+    ref.invalidate(monthlySchedulesProvider);
     ref.invalidate(allSchedulesProvider);
   }
 }

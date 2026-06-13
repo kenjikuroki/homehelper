@@ -9,7 +9,7 @@ import '../../features/schedule/data/models/schedule.dart';
 /// ローカルDBのヘルパークラス（SQLite）
 class DatabaseHelper {
   static const String _dbName = 'helper_note.db';
-  static const int _dbVersion = 1;
+  static const int _dbVersion = 2;
 
   // テーブル名
   static const String tableAgency = 'agencies';
@@ -84,6 +84,7 @@ class DatabaseHelper {
         weight      REAL,
         medication  TEXT,
         memo        TEXT,
+        manual_income INTEGER,
         created_at  TEXT    NOT NULL,
         updated_at  TEXT    NOT NULL
       )
@@ -104,9 +105,12 @@ class DatabaseHelper {
     ''');
   }
 
-  /// マイグレーション（将来拡張用）
+  /// マイグレーション
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    // バージョンアップ時の処理をここに追記
+    if (oldVersion < 2) {
+      // 訪問記録に手動収入カラムを追加
+      await db.execute('ALTER TABLE $tableVisitRecord ADD COLUMN manual_income INTEGER');
+    }
   }
 
   // ─────────────────────────────────────────
@@ -309,6 +313,17 @@ class DatabaseHelper {
   Future<int> deleteSchedule(int id) async {
     final db = await database;
     return db.delete(tableSchedule, where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// 利用者の「未完了」スケジュールの事業所を一括更新する（事業所変更時の同期用）
+  Future<int> updateSchedulesAgency(int userId, int newAgencyId) async {
+    final db = await database;
+    return db.update(
+      tableSchedule,
+      {'agency_id': newAgencyId},
+      where: 'user_id = ? AND is_completed = 0',
+      whereArgs: [userId],
+    );
   }
 
   /// DBを閉じる（テスト・デバッグ用）

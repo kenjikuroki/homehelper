@@ -2,13 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../visit_record/presentation/providers/visit_record_provider.dart';
 import '../../../schedule/presentation/providers/schedule_provider.dart';
 import '../../../settings/presentation/providers/settings_provider.dart';
+import '../../../../core/utils/time_utils.dart';
 
 class _WorkSession {
   final String date;
   final String? startTime;
   final String? endTime;
   final int agencyId;
-  _WorkSession(this.date, this.startTime, this.endTime, this.agencyId);
+  final int? manualIncome;
+  _WorkSession(this.date, this.startTime, this.endTime, this.agencyId, {this.manualIncome});
 }
 
 /// 当月(表示対象月)の管理
@@ -62,7 +64,7 @@ final incomeSummaryProvider = Provider<AsyncValue<IncomeSummary>>((ref) {
   final schedules = schedulesAsync.value ?? [];
 
   // VisitRecordをベースとした実績リスト
-  final List<_WorkSession> sessions = records.map((r) => _WorkSession(r.visitDate, r.startTime, r.endTime, r.agencyId)).toList();
+  final List<_WorkSession> sessions = records.map((r) => _WorkSession(r.visitDate, r.startTime, r.endTime, r.agencyId, manualIncome: r.manualIncome)).toList();
 
   // 完了フラグが付いたScheduleを実績リストにマージ（重複排除：同一日付・開始時間・事業所）
   for (final s in schedules.where((s) => s.isCompleted)) {
@@ -79,21 +81,6 @@ final incomeSummaryProvider = Provider<AsyncValue<IncomeSummary>>((ref) {
   // --- Utility functions ---
   DateTime? _parseDate(String dateStr) => DateTime.tryParse(dateStr);
   
-  double _calcHours(String? start, String? end) {
-    if (start == null || end == null) return 0.0;
-    try {
-      final sParts = start.split(':');
-      final eParts = end.split(':');
-      final sMin = int.parse(sParts[0]) * 60 + int.parse(sParts[1]);
-      final eMin = int.parse(eParts[0]) * 60 + int.parse(eParts[1]);
-      final diff = eMin - sMin;
-      if (diff <= 0) return 0.0;
-      return diff / 60.0;
-    } catch (_) {
-      return 0.0;
-    }
-  }
-
   // 特定月の記録を抽出し、時間と収入を計算
   (int count, double hours, int income) _calcForMonth(DateTime monthStart, List<_WorkSession> allSessions) {
     int count = 0;
@@ -104,10 +91,14 @@ final incomeSummaryProvider = Provider<AsyncValue<IncomeSummary>>((ref) {
       final d = _parseDate(r.date);
       if (d != null && d.year == monthStart.year && d.month == monthStart.month) {
         count++;
-        final h = _calcHours(r.startTime, r.endTime);
+        final h = TimeUtils.calcHours(r.startTime, r.endTime);
         totalHours += h;
-        final wage = settings.agencyHourlyWages[r.agencyId] ?? 0;
-        income += (h * wage).round();
+        if (r.manualIncome != null) {
+          income += r.manualIncome!;
+        } else {
+          final wage = settings.agencyHourlyWages[r.agencyId] ?? 0;
+          income += (h * wage).round().toInt();
+        }
       }
     }
     return (count, totalHours, income);
@@ -133,9 +124,13 @@ final incomeSummaryProvider = Provider<AsyncValue<IncomeSummary>>((ref) {
         rFy--;
       }
       if (rFy == currentFiscalYear) {
-         final h = _calcHours(r.startTime, r.endTime);
-         final wage = settings.agencyHourlyWages[r.agencyId] ?? 0;
-         annualIncome += (h * wage).round();
+         if (r.manualIncome != null) {
+           annualIncome += r.manualIncome!;
+         } else {
+           final h = TimeUtils.calcHours(r.startTime, r.endTime);
+           final wage = settings.agencyHourlyWages[r.agencyId] ?? 0;
+           annualIncome += (h * wage).round().toInt();
+         }
       }
     }
   }

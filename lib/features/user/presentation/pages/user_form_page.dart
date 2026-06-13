@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../shared/widgets/responsive_center.dart';
 import '../../data/models/user_model.dart';
 import '../providers/user_provider.dart';
 import '../../../agency/data/models/agency.dart';
@@ -24,7 +25,6 @@ class _UserFormPageState extends ConsumerState<UserFormPage> {
 
   // テキストコントローラー
   late final TextEditingController _nameCtrl;
-  late final TextEditingController _nameKanaCtrl;
   late final TextEditingController _addressCtrl;
   late final TextEditingController _noteCtrl;
 
@@ -39,7 +39,6 @@ class _UserFormPageState extends ConsumerState<UserFormPage> {
   void initState() {
     super.initState();
     _nameCtrl = TextEditingController();
-    _nameKanaCtrl = TextEditingController();
     _addressCtrl = TextEditingController();
     _noteCtrl = TextEditingController();
 
@@ -52,7 +51,6 @@ class _UserFormPageState extends ConsumerState<UserFormPage> {
   @override
   void dispose() {
     _nameCtrl.dispose();
-    _nameKanaCtrl.dispose();
     _addressCtrl.dispose();
     _noteCtrl.dispose();
     super.dispose();
@@ -67,7 +65,6 @@ class _UserFormPageState extends ConsumerState<UserFormPage> {
     setState(() {
       _originalUser = user;
       _nameCtrl.text = user.name;
-      _nameKanaCtrl.text = user.nameKana ?? '';
       _addressCtrl.text = user.address ?? '';
       _noteCtrl.text = user.note ?? '';
       _selectedAgencyId = user.agencyId;
@@ -96,9 +93,10 @@ class _UserFormPageState extends ConsumerState<UserFormPage> {
             ),
         ],
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
+      body: ResponsiveCenter(
+        child: Form(
+          key: _formKey,
+          child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
             // ─── 氏名（必須）───
@@ -110,27 +108,15 @@ class _UserFormPageState extends ConsumerState<UserFormPage> {
               style: const TextStyle(fontSize: 17),
               decoration: const InputDecoration(
                 hintText: '例：山田 太郎',
-                border: OutlineInputBorder(),
+                border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
               ),
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? '氏名を入力してください' : null,
             ),
             const SizedBox(height: 20),
 
-            // ─── ふりがな ───
-            _SectionLabel(label: 'ふりがな'),
-            const SizedBox(height: 8),
-            TextFormField(
-              controller: _nameKanaCtrl,
-              textInputAction: TextInputAction.next,
-              style: const TextStyle(fontSize: 17),
-              decoration: const InputDecoration(
-                hintText: '例：やまだ たろう',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 20),
-
+            // ─── ふりがな ─── (削除済み)
+            
             // ─── 生年月日 ───
             _SectionLabel(label: '生年月日'),
             const SizedBox(height: 8),
@@ -149,7 +135,7 @@ class _UserFormPageState extends ConsumerState<UserFormPage> {
               style: const TextStyle(fontSize: 17),
               decoration: const InputDecoration(
                 hintText: '例：東京都新宿区…',
-                border: OutlineInputBorder(),
+                border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
               ),
             ),
             const SizedBox(height: 20),
@@ -178,7 +164,7 @@ class _UserFormPageState extends ConsumerState<UserFormPage> {
               style: const TextStyle(fontSize: 16),
               decoration: const InputDecoration(
                 hintText: 'アレルギー・注意事項など',
-                border: OutlineInputBorder(),
+                border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
                 alignLabelWithHint: true,
               ),
             ),
@@ -186,8 +172,12 @@ class _UserFormPageState extends ConsumerState<UserFormPage> {
 
             // ─── 保存ボタン ───
             SizedBox(
+              width: double.infinity,
               height: 52,
               child: FilledButton(
+                style: FilledButton.styleFrom(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
                 onPressed: _isLoading ? null : _save,
                 child: _isLoading
                     ? const SizedBox(
@@ -206,8 +196,9 @@ class _UserFormPageState extends ConsumerState<UserFormPage> {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
@@ -218,9 +209,7 @@ class _UserFormPageState extends ConsumerState<UserFormPage> {
       final user = UserModel(
         id: _originalUser?.id,
         name: _nameCtrl.text.trim(),
-        nameKana: _nameKanaCtrl.text.trim().isEmpty
-            ? null
-            : _nameKanaCtrl.text.trim(),
+        nameKana: null,
         birthDate: _birthDate?.toIso8601String(),
         address: _addressCtrl.text.trim().isEmpty
             ? null
@@ -332,7 +321,7 @@ class _BirthDatePicker extends StatelessWidget {
         minimumSize: const Size.fromHeight(52),
         alignment: Alignment.centerLeft,
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       icon: const Icon(Icons.calendar_today_outlined, size: 20),
       label: Text(label, style: const TextStyle(fontSize: 16)),
@@ -369,18 +358,18 @@ class _AgencySelector extends StatelessWidget {
           minimumSize: const Size.fromHeight(52),
           alignment: Alignment.centerLeft,
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
-        icon: const Icon(Icons.business_outlined),
-        label: const Text('事業所が登録されていません', style: TextStyle(fontSize: 16)),
-        onPressed: () => context.push('/settings'),
+        icon: const Icon(Icons.add_business_outlined),
+        label: const Text('タップして事業所を登録する', style: TextStyle(fontSize: 16)),
+        onPressed: () => context.go('/settings/agencies'),
       );
     }
 
     return DropdownButtonFormField<int?>(
       initialValue: selectedId,
       isExpanded: true,
-      decoration: const InputDecoration(border: OutlineInputBorder()),
+      decoration: const InputDecoration(border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12)))),
       hint: const Text('事業所を選択', style: TextStyle(fontSize: 16)),
       style: const TextStyle(fontSize: 16, color: Colors.black87),
       items: [

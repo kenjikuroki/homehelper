@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/models/visit_record.dart';
 import '../../../../core/database/database_helper.dart';
+import '../../../premium/presentation/providers/premium_provider.dart';
 
 /// 訪問記録の全件リストとCRUD操作
 final visitRecordsProvider =
@@ -10,7 +11,20 @@ final visitRecordsProvider =
 class VisitRecordsNotifier extends AsyncNotifier<List<VisitRecord>> {
   @override
   Future<List<VisitRecord>> build() async {
-    return DatabaseHelper.instance.getAllVisitRecords();
+    final records = await DatabaseHelper.instance.getAllVisitRecords();
+    final isPremium = ref.watch(isPremiumProvider);
+    
+    if (isPremium) return records;
+    
+    // 無料版：直近1ヶ月間（31日）の記録のみ表示
+    final now = DateTime.now();
+    final limit = now.subtract(const Duration(days: 31));
+    
+    return records.where((r) {
+      final date = DateTime.tryParse(r.visitDate);
+      if (date == null) return true;
+      return date.isAfter(limit);
+    }).toList();
   }
 
   /// サブミット（新規または更新）

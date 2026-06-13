@@ -1,4 +1,4 @@
-package com.example.homehelper
+package com.kuroki.homehelper
 
 import io.flutter.embedding.android.FlutterActivity
 

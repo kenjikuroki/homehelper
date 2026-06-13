@@ -22,6 +22,7 @@ class VisitRecord {
 
   final String? medication;
   final String? memo;
+  final int? manualIncome;
   final String createdAt;
   final String updatedAt;
 
@@ -41,6 +42,7 @@ class VisitRecord {
     this.weight,
     this.medication,
     this.memo,
+    this.manualIncome,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -63,6 +65,7 @@ class VisitRecord {
       'weight': weight,
       'medication': medication,
       'memo': memo,
+      'manual_income': manualIncome,
       'created_at': createdAt,
       'updated_at': updatedAt,
     };
@@ -91,6 +94,7 @@ class VisitRecord {
       weight: (map['weight'] as num?)?.toDouble(),
       medication: map['medication'] as String?,
       memo: map['memo'] as String?,
+      manualIncome: map['manual_income'] as int?,
       createdAt: map['created_at'] as String,
       updatedAt: map['updated_at'] as String,
     );
@@ -112,6 +116,7 @@ class VisitRecord {
     double? weight,
     String? medication,
     String? memo,
+    int? manualIncome,
     String? createdAt,
     String? updatedAt,
   }) {
@@ -131,6 +136,7 @@ class VisitRecord {
       weight: weight ?? this.weight,
       medication: medication ?? this.medication,
       memo: memo ?? this.memo,
+      manualIncome: manualIncome ?? this.manualIncome,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

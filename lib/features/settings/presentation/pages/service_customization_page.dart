@@ -132,7 +132,7 @@ class _ServiceCustomizationPageState extends ConsumerState<ServiceCustomizationP
                     controller: _addBodyCareCtrl,
                     decoration: const InputDecoration(
                       labelText: '新しい身体介護の項目',
-                      border: OutlineInputBorder(),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
                       isDense: true,
                     ),
                     onSubmitted: (_) => _addBodyCare(ref, settings.bodyCareServices),
@@ -143,6 +143,9 @@ class _ServiceCustomizationPageState extends ConsumerState<ServiceCustomizationP
                   onPressed: () => _addBodyCare(ref, settings.bodyCareServices),
                   icon: const Icon(Icons.add),
                   label: const Text('追加'),
+                  style: FilledButton.styleFrom(
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
                 ),
               ],
             ),
@@ -171,7 +174,7 @@ class _ServiceCustomizationPageState extends ConsumerState<ServiceCustomizationP
                     controller: _addLifeAssistCtrl,
                     decoration: const InputDecoration(
                       labelText: '新しい生活援助の項目',
-                      border: OutlineInputBorder(),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
                       isDense: true,
                     ),
                     onSubmitted: (_) => _addLifeAssist(ref, settings.lifeAssistanceServices),
@@ -182,6 +185,9 @@ class _ServiceCustomizationPageState extends ConsumerState<ServiceCustomizationP
                   onPressed: () => _addLifeAssist(ref, settings.lifeAssistanceServices),
                   icon: const Icon(Icons.add),
                   label: const Text('追加'),
+                  style: FilledButton.styleFrom(
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
                 ),
               ],
             ),

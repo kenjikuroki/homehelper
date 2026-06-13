@@ -19,9 +19,10 @@ class AgencyNotifier extends AsyncNotifier<List<Agency>> {
   }
 
   /// 事業所を追加
-  Future<void> addAgency(Agency agency) async {
-    await DatabaseHelper.instance.insertAgency(agency);
+  Future<int> addAgency(Agency agency) async {
+    final id = await DatabaseHelper.instance.insertAgency(agency);
     ref.invalidateSelf(); // リストを再取得
+    return id;
   }
 
   /// 事業所を更新

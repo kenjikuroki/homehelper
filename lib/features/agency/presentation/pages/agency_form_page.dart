@@ -5,6 +5,8 @@ import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 
 import '../providers/agency_provider.dart';
 import '../../data/models/agency.dart';
+import '../../../../shared/widgets/responsive_center.dart';
+import '../../../settings/presentation/providers/settings_provider.dart';
 
 class AgencyFormPage extends ConsumerStatefulWidget {
   const AgencyFormPage({super.key, this.agencyId});
@@ -20,6 +22,7 @@ class _AgencyFormPageState extends ConsumerState<AgencyFormPage> {
   String _name = '';
   String _phone = '';
   String _note = '';
+  int _hourlyWage = 0;
   Color _selectedColor = Colors.teal;
 
   bool _isInit = false;
@@ -37,6 +40,10 @@ class _AgencyFormPageState extends ConsumerState<AgencyFormPage> {
           _phone = _editTarget!.phone ?? '';
           _note = _editTarget!.note ?? '';
           _selectedColor = _parseColor(_editTarget!.colorHex) ?? Colors.teal;
+          
+          // 設定から時給を読み込む
+          final settings = ref.read(settingsProvider);
+          _hourlyWage = settings.agencyHourlyWages[_editTarget!.id] ?? 0;
         }
       }
       _isInit = true;
@@ -71,7 +78,9 @@ class _AgencyFormPageState extends ConsumerState<AgencyFormPage> {
         phone: _phone,
         note: _note,
       );
-      await notifier.addAgency(newAgency);
+      final id = await notifier.addAgency(newAgency);
+      // 時給を保存
+      await ref.read(settingsProvider.notifier).updateAgencyWage(id, _hourlyWage);
     } else {
       final updated = _editTarget!.copyWith(
         name: _name,
@@ -80,6 +89,8 @@ class _AgencyFormPageState extends ConsumerState<AgencyFormPage> {
         note: _note,
       );
       await notifier.updateAgency(updated);
+      // 時給を保存
+      await ref.read(settingsProvider.notifier).updateAgencyWage(_editTarget!.id!, _hourlyWage);
     }
 
     if (!mounted) return;
@@ -140,7 +151,9 @@ class _AgencyFormPageState extends ConsumerState<AgencyFormPage> {
             ),
         ],
       ),
-      body: SingleChildScrollView(
+      body: ResponsiveCenter(
+        maxWidth: 650,
+        child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Form(
           key: _formKey,
@@ -149,7 +162,7 @@ class _AgencyFormPageState extends ConsumerState<AgencyFormPage> {
             children: [
               TextFormField(
                 initialValue: _name,
-                decoration: const InputDecoration(labelText: '事業所名 *', border: OutlineInputBorder()),
+                decoration: const InputDecoration(labelText: '事業所名 *', border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12)))),
                 validator: (v) => v == null || v.isEmpty ? '事業所名を入力してください' : null,
                 onSaved: (v) => _name = v ?? '',
               ),
@@ -160,7 +173,7 @@ class _AgencyFormPageState extends ConsumerState<AgencyFormPage> {
                 child: InputDecorator(
                   decoration: const InputDecoration(
                     labelText: 'テーマカラー',
-                    border: OutlineInputBorder(),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
                   ),
                   child: Row(
                     children: [
@@ -183,14 +196,31 @@ class _AgencyFormPageState extends ConsumerState<AgencyFormPage> {
               TextFormField(
                 initialValue: _phone,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: '電話番号（任意）', border: OutlineInputBorder()),
+                decoration: const InputDecoration(labelText: '電話番号（任意）', border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12)))),
                 onSaved: (v) => _phone = v ?? '',
+              ),
+              const SizedBox(height: 24),
+
+              TextFormField(
+                initialValue: _hourlyWage > 0 ? _hourlyWage.toString() : '',
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: '時給（円）*',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
+                  prefixText: '¥ ',
+                ),
+                validator: (v) {
+                  if (v == null || v.isEmpty) return '時給を入力してください';
+                  if (int.tryParse(v) == null) return '有効な数値を入力してください';
+                  return null;
+                },
+                onSaved: (v) => _hourlyWage = int.tryParse(v ?? '0') ?? 0,
               ),
               const SizedBox(height: 24),
               
               TextFormField(
                 initialValue: _note,
-                decoration: const InputDecoration(labelText: 'メモ・備考（任意）', border: OutlineInputBorder()),
+                decoration: const InputDecoration(labelText: 'メモ・備考（任意）', border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12)))),
                 maxLines: 3,
                 onSaved: (v) => _note = v ?? '',
               ),
@@ -198,13 +228,20 @@ class _AgencyFormPageState extends ConsumerState<AgencyFormPage> {
               
               FilledButton(
                 onPressed: _save,
-                style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
                 child: const Text('保存する', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               ),
             ],
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
+}
+
+
+

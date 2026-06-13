@@ -7,6 +7,7 @@ import '../providers/user_provider.dart';
 import '../../../agency/data/models/agency.dart';
 import '../../../agency/presentation/providers/agency_provider.dart';
 import '../../../../shared/widgets/premium_upsell_dialog.dart';
+import '../../../../shared/widgets/responsive_center.dart';
 
 /// 利用者一覧画面
 class UserListPage extends ConsumerWidget {
@@ -24,7 +25,9 @@ class UserListPage extends ConsumerWidget {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
-      body: usersAsync.when(
+      body: ResponsiveCenter(
+        maxWidth: 800,
+        child: usersAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => _ErrorBody(error: e.toString()),
         data: (users) {
@@ -51,15 +54,16 @@ class UserListPage extends ConsumerWidget {
           );
         },
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'fab_user_list',
-        onPressed: () => _navigateToForm(context, ref),
-        icon: const Icon(Icons.person_add_outlined),
-        label: const Text(
-          '利用者を追加',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
+    ),
+    floatingActionButton: FloatingActionButton.extended(
+      heroTag: 'fab_user_list',
+      onPressed: () => _navigateToForm(context, ref),
+      icon: const Icon(Icons.person_add_outlined),
+      label: const Text(
+        '利用者を追加',
+        style: TextStyle(fontWeight: FontWeight.bold),
       ),
+    ),
     );
   }
 
@@ -132,24 +136,14 @@ class _UserCard extends StatelessWidget {
                       children: [
                         // 氏名
                         Text(
-                          user.name,
+                          '${user.name} 様',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                             fontSize: 18,
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        if (user.nameKana != null &&
-                            user.nameKana!.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            user.nameKana!,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurface
-                                  .withValues(alpha: 0.6),
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
                         const SizedBox(height: 8),
                         // 担当事業所
                         Row(
@@ -160,15 +154,19 @@ class _UserCard extends StatelessWidget {
                               color: accentColor,
                             ),
                             const SizedBox(width: 4),
-                            Text(
-                              agency?.name ?? '事業所未設定',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: agency != null
-                                    ? accentColor
-                                    : theme.colorScheme.onSurface
-                                        .withValues(alpha: 0.4),
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
+                            Expanded(
+                              child: Text(
+                                agency?.name ?? '事業所未設定',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: agency != null
+                                      ? accentColor
+                                      : theme.colorScheme.onSurface
+                                          .withValues(alpha: 0.4),
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ],

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../shared/widgets/responsive_center.dart';
 import '../providers/income_provider.dart';
 import '../../../../core/utils/csv_exporter.dart';
 import '../../../premium/presentation/providers/premium_provider.dart';
@@ -47,11 +49,13 @@ class IncomePage extends ConsumerWidget {
           ),
         ],
       ),
-      body: summaryAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('エラー: $err')),
-        data: (summary) {
-          return ListView(
+      body: ResponsiveCenter(
+        maxWidth: 800,
+        child: summaryAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (err, _) => Center(child: Text('エラー: $err')),
+          data: (summary) {
+            return ListView(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             children: [
               // ─── 月切り替えタブ ───
@@ -82,31 +86,45 @@ class IncomePage extends ConsumerWidget {
 
               // ─── 今月の実績サマリーカード ───
               Card(
-                elevation: 0,
-                color: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                color: theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
+                margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  side: BorderSide(color: theme.colorScheme.primary.withValues(alpha: 0.2)),
+                ),
                 child: Padding(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
                   child: Column(
                     children: [
-                      const Text('概算収入', style: TextStyle(fontSize: 16)),
+                      const Text('今月の概算収入', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 8),
-                      Text(
-                        '¥${fmt.format(summary.estimatedIncome)}',
-                        style: TextStyle(
-                          fontSize: 40,
-                          fontWeight: FontWeight.w900,
-                          color: theme.colorScheme.primary,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '¥${fmt.format(summary.estimatedIncome)}',
+                          style: TextStyle(
+                            fontSize: 48,
+                            fontWeight: FontWeight.w900,
+                            color: theme.colorScheme.primary,
+                            letterSpacing: -1,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 24),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          _StatItem(label: '訪問件数', value: '${summary.visitCount} 件'),
-                          Container(width: 1, height: 40, color: Colors.grey.withValues(alpha: 0.3)),
-                          _StatItem(label: '総労働時間', value: '${summary.totalHours.toStringAsFixed(1)} h'),
-                        ],
+                      Container(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surface.withValues(alpha: 0.6),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            Expanded(child: _StatItem(label: '訪問件数', value: '${summary.visitCount} 件')),
+                            Container(width: 1, height: 40, color: theme.colorScheme.outlineVariant),
+                            Expanded(child: _StatItem(label: '総労働時間', value: '${summary.totalHours.toStringAsFixed(1)} h')),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -122,7 +140,7 @@ class IncomePage extends ConsumerWidget {
                 minHeight: 12,
                 borderRadius: BorderRadius.circular(6),
                 backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                color: (summary.annualIncomeToDate >= summary.annualTaxLine) ? Colors.red : theme.colorScheme.primary,
+                color: (summary.annualIncomeToDate >= summary.annualTaxLine) ? theme.colorScheme.error : theme.colorScheme.primary,
               ),
               const SizedBox(height: 8),
               Row(
@@ -137,25 +155,34 @@ class IncomePage extends ConsumerWidget {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   border: Border.all(color: theme.colorScheme.outlineVariant),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    Column(
-                      children: [
-                        const Text('残り枠', style: TextStyle(color: Colors.grey)),
-                        const SizedBox(height: 4),
-                        Text('¥${fmt.format(summary.remainingIncome)}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                      ],
+                    Expanded(
+                      child: Column(
+                        children: [
+                          Text('残り枠', style: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w500)),
+                          const SizedBox(height: 4),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('¥${fmt.format(summary.remainingIncome)}', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: theme.colorScheme.primary)),
+                          ),
+                        ],
+                      ),
                     ),
                     Container(width: 1, height: 40, color: theme.colorScheme.outlineVariant),
-                    Column(
-                      children: [
-                        const Text('残り時間目安', style: TextStyle(color: Colors.grey)),
-                        const SizedBox(height: 4),
-                        Text('${summary.remainingHours.toStringAsFixed(0)} 時間', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                      ],
+                    Expanded(
+                      child: Column(
+                        children: [
+                          Text('残り時間目安', style: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w500)),
+                          const SizedBox(height: 4),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('${summary.remainingHours.toStringAsFixed(0)} 時間', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -237,8 +264,9 @@ class IncomePage extends ConsumerWidget {
           );
         },
       ),
-    );
-  }
+    ),
+  );
+}
 
   double _getMaxY(List<MonthlyChartData> past6) {
     double max = 0;

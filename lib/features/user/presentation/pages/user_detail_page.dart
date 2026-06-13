@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../shared/widgets/responsive_center.dart';
 import '../providers/user_provider.dart';
 import '../../../agency/data/models/agency.dart';
 import '../../../agency/presentation/providers/agency_provider.dart';
@@ -41,7 +42,7 @@ class UserDetailPage extends ConsumerWidget {
         return Scaffold(
           appBar: AppBar(
             title: Text(
-              user.name,
+              '${user.name} 様',
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             actions: [
@@ -52,7 +53,9 @@ class UserDetailPage extends ConsumerWidget {
               ),
             ],
           ),
-          body: ListView(
+          body: ResponsiveCenter(
+            maxWidth: 650,
+            child: ListView(
             padding: const EdgeInsets.only(bottom: 96),
             children: [
               // 基本情報カード
@@ -65,6 +68,7 @@ class UserDetailPage extends ConsumerWidget {
               _VisitRecordHistorySection(userId: user.id!),
             ],
           ),
+        ),
           // 記録を追加ボタン（大きめのタップ領域 48dp以上）
           floatingActionButton: FloatingActionButton.extended(
             heroTag: 'fab_user_detail',
@@ -156,31 +160,25 @@ class _UserInfoCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // ふりがな
-                    if (user.nameKana != null && user.nameKana!.isNotEmpty)
-                      Text(
-                        user.nameKana!,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurface
-                              .withValues(alpha: 0.6),
-                          fontSize: 14,
-                        ),
-                      ),
-                    
                     // 氏名 ＋ 年齢
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Text(
-                          user.name,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 22,
+                        Flexible(
+                          child: Text(
+                            '${user.name} 様',
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 22,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         if (ageText.isNotEmpty)
                           Expanded(
+                            flex: 0, // 必要以上の幅を取らせない
                             child: Text(
                               ageText,
                               style: theme.textTheme.bodyMedium?.copyWith(
@@ -202,9 +200,13 @@ class _UserInfoCard extends ConsumerWidget {
                             color: theme.colorScheme.onSurface
                                 .withValues(alpha: 0.6)),
                         const SizedBox(width: 8),
-                        Text(
-                          agencyName,
-                          style: const TextStyle(fontSize: 16),
+                        Expanded(
+                          child: Text(
+                            agencyName,
+                            style: const TextStyle(fontSize: 16),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ],
                     ),
@@ -346,7 +348,7 @@ class _UserNoteSection extends ConsumerWidget {
                   hintText: 'アレルギー・注意事項など...',
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               SizedBox(
                 width: double.infinity,
                 height: 52,

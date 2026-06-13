@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/models/user_model.dart';
 import '../../../../core/database/database_helper.dart';
 
+import '../../../schedule/presentation/providers/schedule_provider.dart';
+
 // ─────────────────────────────────────────
 // 無料プラン制限定数
 // ─────────────────────────────────────────
@@ -73,7 +75,15 @@ class UserNotifier extends AsyncNotifier<List<UserModel>> {
 
   /// 利用者情報を更新
   Future<void> updateUser(UserModel user) async {
+    final oldUser = state.valueOrNull?.where((u) => u.id == user.id).firstOrNull;
     await DatabaseHelper.instance.updateUser(user);
+    
+    if (oldUser != null && oldUser.agencyId != user.agencyId && user.id != null) {
+      // 事業所が変更された場合、未完了スケジュールの事業所も同期する
+      await DatabaseHelper.instance.updateSchedulesAgency(user.id!, user.agencyId ?? 0);
+      ref.read(scheduleNotifierProvider.notifier).invalidateSchedules();
+    }
+    
     ref.invalidateSelf();
   }
 

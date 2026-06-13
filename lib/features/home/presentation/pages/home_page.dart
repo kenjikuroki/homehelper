@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../../../shared/widgets/responsive_center.dart';
 
 import 'package:homehelper/features/schedule/presentation/providers/schedule_provider.dart';
 import 'package:homehelper/features/user/presentation/providers/user_provider.dart';
@@ -23,10 +26,20 @@ class HomePage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('ヘルパーノート', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(
+          'ヘルパーノート',
+          style: GoogleFonts.mPlusRounded1c(
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
         centerTitle: true,
       ),
-      body: RefreshIndicator(
+      body: ResponsiveCenter(
+        maxWidth: 800,
+        child: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(todaySchedulesProvider);
           return ref.read(todaySchedulesProvider.future);
@@ -115,7 +128,7 @@ class HomePage extends ConsumerWidget {
             // ─── クイックアクション ───
             Card(
               elevation: 0,
-              color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+              color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.3),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -152,9 +165,11 @@ class HomePage extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }
+}
+
 
 class _SummaryCard extends StatelessWidget {
   const _SummaryCard({
@@ -178,26 +193,44 @@ class _SummaryCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withValues(alpha: 0.2)),
+          color: color.withValues(alpha: 0.15),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: color.withValues(alpha: 0.3)),
+          boxShadow: [
+            BoxShadow(
+              color: color.withValues(alpha: 0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: color, size: 20),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.2),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color, size: 20),
+            ),
             const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(value, style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold, color: color)),
-                const SizedBox(width: 4),
-                Text(unit, style: theme.textTheme.bodyMedium?.copyWith(color: color)),
-              ],
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(value, style: theme.textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold, color: color)),
+                  const SizedBox(width: 4),
+                  Text(unit, style: theme.textTheme.titleMedium?.copyWith(color: color)),
+                ],
+              ),
             ),
             const SizedBox(height: 4),
-            Text(label, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
+            Text(label, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
           ],
         ),
       ),
@@ -220,41 +253,44 @@ class _VisitListItem extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: theme.colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5)),
       ),
       child: InkWell(
         onTap: () => context.go('/schedule'),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           child: Row(
             children: [
               Container(
                 width: 4,
-                height: 40,
+                height: 48,
                 decoration: BoxDecoration(
                   color: schedule.isCompleted ? Colors.grey : color,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      userName ?? '不明な利用者',
+                      userName != null ? '$userName 様' : '不明な利用者',
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
-                        decoration: schedule.isCompleted ? TextDecoration.lineThrough : null,
                         color: schedule.isCompleted ? Colors.grey : null,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 4),
                     Text(
                       '${schedule.startTime ?? '--:--'} 〜 ${schedule.endTime ?? '--:--'}',
-                      style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey),
+                      style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey.shade600),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
@@ -262,7 +298,7 @@ class _VisitListItem extends StatelessWidget {
               if (schedule.isCompleted)
                 const Icon(Icons.check_circle, color: Colors.green)
               else
-                Icon(Icons.chevron_right, color: theme.colorScheme.outline),
+                Icon(Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant),
             ],
           ),
         ),

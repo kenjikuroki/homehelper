@@ -17,7 +17,7 @@ class PremiumUpsellDialog extends StatelessWidget {
       ),
       content: const Text(
         '無料プランでは利用者を3名までしか登録できません。\n'
-        'プレミアムプラン（サブスクリプション）に登録すると、無制限に利用者を追加できるようになります。',
+        'プレミアム版（買い切り490円）にアップグレードすると、無制限に利用者を追加できます。',
         style: TextStyle(fontSize: 16),
       ),
       actions: [

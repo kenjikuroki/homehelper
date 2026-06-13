@@ -8,6 +8,8 @@ import '../../data/models/visit_record.dart';
 import '../../../user/presentation/providers/user_provider.dart';
 import '../../../settings/presentation/providers/settings_provider.dart';
 import '../../../schedule/presentation/providers/schedule_provider.dart';
+import '../../../../shared/widgets/responsive_center.dart';
+import '../../../../core/utils/time_utils.dart';
 
 /// 訪問記録 新規作成 / 編集フォーム画面（ウィザード形式）
 class VisitRecordFormPage extends ConsumerStatefulWidget {
@@ -48,6 +50,7 @@ class _VisitRecordFormPageState extends ConsumerState<VisitRecordFormPage> {
   final _pulseCtrl = TextEditingController();
   final _spo2Ctrl = TextEditingController();
   final _weightCtrl = TextEditingController();
+  final _incomeCtrl = TextEditingController();
 
   bool _isInit = false;
 
@@ -102,6 +105,7 @@ class _VisitRecordFormPageState extends ConsumerState<VisitRecordFormPage> {
       _pulseCtrl.text = initial.pulse?.toString() ?? '';
       _spo2Ctrl.text = initial.spo2?.toString() ?? '';
       _weightCtrl.text = initial.weight?.toString() ?? '';
+      _incomeCtrl.text = initial.manualIncome?.toString() ?? '';
     }
   }
 
@@ -115,6 +119,7 @@ class _VisitRecordFormPageState extends ConsumerState<VisitRecordFormPage> {
     _pulseCtrl.dispose();
     _spo2Ctrl.dispose();
     _weightCtrl.dispose();
+    _incomeCtrl.dispose();
     super.dispose();
   }
 
@@ -128,6 +133,7 @@ class _VisitRecordFormPageState extends ConsumerState<VisitRecordFormPage> {
           pulse: int.tryParse(_pulseCtrl.text),
           spo2: int.tryParse(_spo2Ctrl.text),
           weight: double.tryParse(_weightCtrl.text),
+          manualIncome: int.tryParse(_incomeCtrl.text),
         ));
   }
 
@@ -221,8 +227,10 @@ class _VisitRecordFormPageState extends ConsumerState<VisitRecordFormPage> {
           ),
         ),
       ),
-      body: SafeArea(
-        child: Column(
+      body: ResponsiveCenter(
+        maxWidth: 650,
+        child: SafeArea(
+          child: Column(
           children: [
             // ステップインジケーター
             Padding(
@@ -297,8 +305,9 @@ class _VisitRecordFormPageState extends ConsumerState<VisitRecordFormPage> {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   String _stepTitle(int step) {
     switch (step) {
@@ -370,7 +379,7 @@ class _VisitRecordFormPageState extends ConsumerState<VisitRecordFormPage> {
                     const SizedBox(width: 16),
                     Expanded(
                       child: Text(
-                        user.name,
+                        '${user.name} 様',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
@@ -378,6 +387,8 @@ class _VisitRecordFormPageState extends ConsumerState<VisitRecordFormPage> {
                               ? Theme.of(context).colorScheme.onPrimaryContainer
                               : Theme.of(context).colorScheme.onSurface,
                         ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],
@@ -456,8 +467,98 @@ class _VisitRecordFormPageState extends ConsumerState<VisitRecordFormPage> {
             style: const TextStyle(fontSize: 18),
           ),
           style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
             alignment: Alignment.centerLeft,
+          ),
+        ),
+        const SizedBox(height: 32),
+
+        // 収入計算・調整
+        _buildIncomeAdjustment(draft),
+      ],
+    );
+  }
+
+  Widget _buildIncomeAdjustment(VisitRecord? draft) {
+    if (draft == null) return const SizedBox.shrink();
+
+    final settings = ref.watch(settingsProvider);
+    final wage = settings.agencyHourlyWages[draft.agencyId] ?? 0;
+    final hours = TimeUtils.calcHours(draft.startTime, draft.endTime);
+    final estimatedIncome = (hours * wage).round();
+
+    final theme = Theme.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('今回の収入（予定）', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            if (wage == 0)
+              Text(
+                '時給未設定',
+                style: TextStyle(color: theme.colorScheme.error, fontSize: 12),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: theme.colorScheme.outlineVariant),
+          ),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                   const Text('時給換算額:', style: TextStyle(fontSize: 14)),
+                   Text(
+                     '¥${NumberFormat('#,###').format(estimatedIncome)}',
+                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                   ),
+                ],
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Divider(),
+              ),
+              Row(
+                children: [
+                  const Icon(Icons.edit_note, size: 20),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text('収入を修正する', style: TextStyle(fontSize: 14)),
+                  ),
+                  SizedBox(
+                    width: 120,
+                    child: TextField(
+                      controller: _incomeCtrl,
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.end,
+                      decoration: const InputDecoration(
+                        hintText: '金額を入力',
+                        suffixText: '円',
+                        isDense: true,
+                        contentPadding: EdgeInsets.symmetric(vertical: 8),
+                      ),
+                      onChanged: (_) => _syncTextToDraft(),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '※空欄の場合は時給換算額が自動採用されます',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
         ),
       ],
@@ -730,7 +831,8 @@ class _VisitRecordFormPageState extends ConsumerState<VisitRecordFormPage> {
     if (draft == null) return const Center(child: Text('データがありません'));
     
     final usersAsync = ref.read(usersProvider).valueOrNull ?? [];
-    final userName = usersAsync.where((u) => u.id == draft.userId).firstOrNull?.name ?? '未選択';
+    final userObj = usersAsync.where((u) => u.id == draft.userId).firstOrNull;
+    final userName = userObj != null ? '${userObj.name} 様' : '未選択';
 
     return ListView(
       padding: const EdgeInsets.all(24),
@@ -757,6 +859,13 @@ class _VisitRecordFormPageState extends ConsumerState<VisitRecordFormPage> {
         _ConfirmRow(label: '服薬', value: draft.medication == 'yes' ? 'はい' : (draft.medication == 'no' ? 'いいえ' : '-')),
         const Divider(),
         _ConfirmRow(label: '特記事項', value: draft.memo?.isNotEmpty == true ? draft.memo! : '-'),
+        const Divider(),
+        _ConfirmRow(
+          label: '収入', 
+          value: draft.manualIncome != null 
+            ? '¥${NumberFormat('#,###').format(draft.manualIncome)} (修正済み)'
+            : '¥${NumberFormat('#,###').format((TimeUtils.calcHours(draft.startTime, draft.endTime) * (ref.read(settingsProvider).agencyHourlyWages[draft.agencyId] ?? 0)).round())} (時給換算)',
+        ),
       ],
     );
   }

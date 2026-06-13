@@ -51,3 +51,38 @@ class ScaffoldWithNavBar extends StatelessWidget {
     );
   }
 }
+
+/// ボトムナビゲーションの各タブ（ブランチ）の切り替えにアニメーション（クロスフェード）を適用するコンテナ
+class AnimatedBranchContainer extends StatelessWidget {
+  const AnimatedBranchContainer({
+    super.key,
+    required this.currentIndex,
+    required this.children,
+  });
+
+  final int currentIndex;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: List.generate(children.length, (index) {
+        final child = children[index];
+        final isActive = index == currentIndex;
+
+        return AnimatedOpacity(
+          opacity: isActive ? 1.0 : 0.0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeInOut,
+          child: IgnorePointer(
+            ignoring: !isActive,
+            child: TickerMode(
+              enabled: isActive,
+              child: child,
+            ),
+          ),
+        );
+      }),
+    );
+  }
+}

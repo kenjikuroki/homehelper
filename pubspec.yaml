@@ -2,7 +2,7 @@ name: homehelper
 description: "ヘルパーノート - 訪問介護ヘルパー向け記録・管理アプリ"
 publish_to: 'none'
 
-version: 1.0.0+1
+version: 1.0.2+6
 
 environment:
   sdk: ^3.5.0
@@ -30,14 +30,15 @@ dependencies:
   flutter_localizations:
     sdk: flutter
 
-  # サブスクリプション
-  purchases_flutter: ^9.15.0
+  # アプリ内課金
+  in_app_purchase: ^3.2.0
   shared_preferences: ^2.5.4
   fl_chart: ^1.2.0
   share_plus: ^12.0.1
   csv: ^6.0.0
   path_provider: ^2.1.5
   flutter_colorpicker: ^1.1.0
+  google_fonts: ^8.0.2
 
 dev_dependencies:
   flutter_test:
